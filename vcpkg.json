@@ -1,0 +1,10 @@
+{
+    "name":  "openwinvault",
+    "version-string":  "0.1.0",
+    "dependencies":  [
+                         "libsodium",
+                         "sqlite3",
+                         "gtest"
+                     ],
+    "builtin-baseline":  "a883d1219da1209e38c5bec577673ae309788a89"
+}
