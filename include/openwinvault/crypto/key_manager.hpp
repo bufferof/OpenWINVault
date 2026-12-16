@@ -1,10 +1,5 @@
-#ifndef KEYMANAGER_H
-#define KEYMANAGER_H
+#pragma once
 
-#include <sodium.h>
-#include <array>
+#include <openwinvault/crypto/types.hpp>
 
-using MasterKey = std::array<unsigned char, crypto_aead_xchacha20poly1305_ietf_KEYBYTES>;
 MasterKey generate_master_key();
-
-#endif

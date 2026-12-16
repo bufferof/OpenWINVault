@@ -6,6 +6,11 @@ add_library(vault_crypto STATIC
     kdf.cpp
     key_manager.cpp
     key_wrap.cpp
+    file_key.cpp
+    file_header.cpp
+    merkle_tree.cpp
+    vault_config.cpp
+    chunk_cipher.cpp
     secretstream.cpp
     temp_file.cpp
 )

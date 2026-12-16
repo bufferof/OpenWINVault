@@ -2,13 +2,14 @@
 #include <sodium.h>
 #include <stdexcept>
 
-namespace openwinvault::crypto {
+namespace openwinvault::crypto
+{
 
-	void init() {
-		if (sodium_init() < 0) {
-			throw std::runtime_error(
-				"[Module] Failed to init libsodium"
-			);
-		}
-	}
-}
+    void init()
+    {
+        if (sodium_init() < 0)
+        {
+            throw std::runtime_error("[Module] Failed to init libsodium");
+        }
+    }
+} // namespace openwinvault::crypto

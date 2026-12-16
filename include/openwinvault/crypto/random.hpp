@@ -1,9 +1,8 @@
-#ifndef CRYPTORANDOM_H
-#define CRYPTORANDOM_H
+#pragma once
 
-#include <sodium.h>
-#include <array>
+#include <openwinvault/crypto/types.hpp>
 
-void make_salt(std::array<unsigned char, crypto_pwhash_SALTBYTES>& salt);
+void make_salt(Salt& salt);
 
-#endif
+Nonce make_nonce();
+FileId make_file_id();

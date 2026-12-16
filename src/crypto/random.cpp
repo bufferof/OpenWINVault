@@ -1,6 +1,28 @@
 #include <openwinvault/crypto/random.hpp>
 
-void make_salt(std::array<unsigned char, crypto_pwhash_SALTBYTES>& salt)
+namespace
 {
-	randombytes_buf(salt.data(), salt.size());
+    template <class T>
+    T generate()
+    {
+        openwinvault::crypto::init();
+        T value{};
+        randombytes_buf(value.data(), value.size());
+        return value;
+    }
+} // namespace
+
+void make_salt(Salt& salt)
+{
+    salt = generate<Salt>();
+}
+
+Nonce make_nonce()
+{
+    return generate<Nonce>();
+}
+
+FileId make_file_id()
+{
+    return generate<FileId>();
 }
