@@ -1,4 +1,4 @@
-find_package(unofficial-sodium CONFIG REQUIRED)
+﻿find_package(unofficial-sodium CONFIG REQUIRED)
 
 add_library(vault_crypto STATIC
     init.cpp
@@ -11,6 +11,7 @@ add_library(vault_crypto STATIC
     merkle_tree.cpp
     vault_config.cpp
     chunk_cipher.cpp
+    chunk_container.cpp
     secretstream.cpp
     temp_file.cpp
 )

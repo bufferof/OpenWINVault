@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+﻿cmake_minimum_required(VERSION 3.20)
 
 if (POLICY CMP0141)
     cmake_policy(SET CMP0141 NEW)
@@ -76,3 +76,22 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+add_executable(StorageDemo demo/storage_demo.cpp)
+target_link_libraries(StorageDemo PRIVATE vault_crypto)
+target_compile_options(StorageDemo PRIVATE /utf-8)
+add_custom_command(TARGET StorageDemo POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "$<TARGET_FILE_DIR:unofficial-sodium::sodium>/../bin/libsodium.dll"
+    "$<TARGET_FILE_DIR:StorageDemo>")
+if(BUILD_TESTING)
+    add_test(NAME StorageDemoSmoke COMMAND StorageDemo --auto)
+endif()
+
+add_executable(FileLocker demo/file_locker.cpp)
+target_link_libraries(FileLocker PRIVATE vault_crypto)
+target_compile_options(FileLocker PRIVATE /utf-8)
+add_custom_command(TARGET FileLocker POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "$<TARGET_FILE_DIR:unofficial-sodium::sodium>/../bin/libsodium.dll"
+    "$<TARGET_FILE_DIR:FileLocker>")

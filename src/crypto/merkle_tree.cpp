@@ -1,5 +1,6 @@
 ﻿#include <openwinvault/crypto/merkle_tree.hpp>
 #include "binary_format.hpp"
+#include "chunk_container.hpp"
 #include <limits>
 #include <stdexcept>
 
@@ -64,10 +65,22 @@ namespace openwinvault::crypto::merkle
         {
             nodes[count + index - 2] = leaf(index, chunks[index]);
         }
-        for (auto position = count - 1; position > 1; --position)
-        {
-            nodes[position - 2] = parent(nodes[2 * position - 2], nodes[2 * position - 1]);
-        }
-        return parent(nodes[0], nodes[1]);
+        return container::finish_tree(count, nodes);
     }
 } // namespace openwinvault::crypto::merkle
+
+namespace openwinvault::crypto::container
+{
+    merkle::Hash finish_tree(std::size_t count, std::vector<merkle::Hash>& nodes)
+    {
+        if (count < 2 || nodes.size() != merkle::stored_nodes(count))
+        {
+            throw std::invalid_argument("Invalid Merkle tree size");
+        }
+        for (auto position = count - 1; position > 1; --position)
+        {
+            nodes[position - 2] = merkle::parent(nodes[2 * position - 2], nodes[2 * position - 1]);
+        }
+        return merkle::parent(nodes[0], nodes[1]);
+    }
+} // namespace openwinvault::crypto::container

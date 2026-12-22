@@ -1,4 +1,7 @@
 ﻿#include "test_support.hpp"
+#include <openwinvault/crypto/vault_config.hpp>
+#include <openwinvault/crypto/key_manager.hpp>
+#include <openwinvault/crypto/file_header.hpp>
 #include <openwinvault/crypto/secretstream.hpp>
 #include <sodium.h>
 #include <Windows.h>
@@ -181,6 +184,64 @@ namespace tests
 
         Stream::decrypt_file(encrypted, encrypted, key);
         require(read_file(encrypted) == read_file(input), "in-place export failed");
+        check_staging_cleanup(directory.path);
+
+        const auto sample = directory.path / L"한글 파일.bin";
+        const std::string payload(Stream::CHUNK_SIZE + 13, 'x');
+        write_file(sample, payload);
+        require(!Stream::is_locked(sample), "plaintext recognized as locked");
+        Stream::lock_file(sample, "테스트 pass");
+        const auto locked = read_file(sample);
+        require(locked != payload && Stream::is_locked(sample), "lock failed");
+        expect_rejection([&] { Stream::lock_file(sample, "again"); }, "double lock accepted");
+        expect_rejection([&] { Stream::unlock_file(sample, "wrong"); }, "wrong password accepted");
+        require(read_file(sample) == locked, "wrong password damaged input");
+        using namespace openwinvault::crypto;
+        require(locked.substr(0, 8) == std::string("OWVLOCK\x02", 8), "new locker format missing");
+        const auto header_start = locked.size() - FileHeader{}.size();
+        require(locked.substr(header_start, 4) == std::string("OWF\x02", 4), "v2 header missing");
+        const auto tree_start = header_start - 2 * merkle::Hash{}.size();
+        auto reject_modified = [&](const std::string& damaged) {
+            write_file(sample, damaged);
+            expect_rejection([&] { Stream::unlock_file(sample, "테스트 pass"); },
+                             "tampering accepted");
+            require(read_file(sample) == damaged, "tamper failure changed input");
+            check_staging_cleanup(directory.path);
+        };
+        for (auto offset :
+             {8 + VaultConfig{}.size(), tree_start, header_start + 48, locked.size() - 1})
+        {
+            auto modified = locked;
+            modified.at(offset) ^= 1;
+            reject_modified(modified);
+        }
+        reject_modified(locked.substr(0, locked.size() - 1));
+        reject_modified(locked + "x");
+        write_file(sample, locked);
+        Stream::unlock_file(sample, "테스트 pass");
+        require(read_file(sample) == payload, "password roundtrip failed");
+        check_staging_cleanup(directory.path);
+
+        for (const auto size : {std::size_t{0}, chunk_size, 2 * chunk_size + 1})
+        {
+            const std::string source(size, 'z');
+            write_file(sample, source);
+            Stream::lock_file(sample, "fixture");
+            Stream::unlock_file(sample, "fixture");
+            require(read_file(sample) == source, "v2 boundary roundtrip");
+        }
+
+        // 이전 버전의 실제 레이아웃을 조립해 호환 복호화를 검증한다.
+        const auto legacy_key = generate_master_key();
+        const auto legacy_config = make_vault_config("legacy", legacy_key);
+        write_file(input, payload);
+        Stream::encrypt_file(input, encrypted, legacy_key);
+        std::string legacy("OWVLOCK\x01", 8);
+        legacy.append(reinterpret_cast<const char*>(legacy_config.data()), legacy_config.size());
+        write_file(sample, legacy + read_file(encrypted));
+        require(Stream::is_locked(sample), "legacy format not recognized");
+        Stream::unlock_file(sample, "legacy");
+        require(read_file(sample) == payload, "legacy unlock failed");
         check_staging_cleanup(directory.path);
     }
 } // namespace tests

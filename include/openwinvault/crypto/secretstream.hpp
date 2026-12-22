@@ -1,7 +1,8 @@
-#pragma once
+﻿#pragma once
 
 #include <openwinvault/crypto/types.hpp>
 #include <filesystem>
+#include <string_view>
 #include <cstddef>
 
 namespace openwinvault::crypto
@@ -13,6 +14,10 @@ namespace openwinvault::crypto
         static constexpr std::size_t CHUNK_SIZE = 64 * 1024;
 
         using Key = SecureBuffer<KEY_SIZE>;
+
+        static bool is_locked(const std::filesystem::path& path);
+        static void lock_file(const std::filesystem::path& path, std::string_view password);
+        static void unlock_file(const std::filesystem::path& path, std::string_view password);
 
         static void encrypt_file(const std::filesystem::path& input,
                                  const std::filesystem::path& output, const Key& key);

@@ -1,6 +1,7 @@
 ﻿#include <openwinvault/crypto/file_header.hpp>
 #include <openwinvault/crypto/file_key.hpp>
 #include "binary_format.hpp"
+#include "chunk_container.hpp"
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -53,15 +54,6 @@ namespace openwinvault::crypto
             }
         }
 
-        FileHeader signed_header(const FileKey& key, const FileRevision& revision,
-                                 std::uint64_t length, const merkle::Hash& root)
-        {
-            auto header = encode_header(revision, length);
-            std::copy(root.begin(), root.end(), header.begin() + metadata_size);
-            sign_header(key, header);
-            return header;
-        }
-
         merkle::Hash ascend(std::size_t position, const merkle::Hash& current,
                             const merkle::Hash& sibling)
         {
@@ -69,6 +61,15 @@ namespace openwinvault::crypto
                                      : merkle::parent(sibling, current);
         }
     } // namespace
+
+    FileHeader container::sign(const FileKey& key, const FileRevision& revision,
+                               std::uint64_t length, const merkle::Hash& root)
+    {
+        auto header = encode_header(revision, length);
+        std::copy(root.begin(), root.end(), header.begin() + metadata_size);
+        sign_header(key, header);
+        return header;
+    }
 
     SealedFile seal_file(const MasterKey& master, const FileRevision& revision,
                          format::Bytes plaintext)
@@ -84,7 +85,7 @@ namespace openwinvault::crypto
             plaintext = plaintext.subspan(count);
         }
         const auto root = merkle::build(file.chunks, file.nodes);
-        file.header = signed_header(key, revision, length, root);
+        file.header = container::sign(key, revision, length, root);
         return file;
     }
 
@@ -96,7 +97,7 @@ namespace openwinvault::crypto
     {
         merkle::Hash root{};
         std::copy_n(header_.begin() + metadata_size, root.size(), root.begin());
-        const auto canonical = signed_header(key_, expected, length_, root);
+        const auto canonical = container::sign(key_, expected, length_, root);
         if (sodium_memcmp(canonical.data(), header_.data(), header_.size()) != 0 ||
             count_ != chunk_count(length_) || file.node_count() != merkle::stored_nodes(count_))
         {
@@ -178,7 +179,7 @@ namespace openwinvault::crypto
         auto next = revision_;
         ++next.generation;
         return {header_,
-                signed_header(key_, next, length_, hash),
+                container::sign(key_, next, length_, hash),
                 index,
                 std::move(replacement),
                 std::move(path)};
